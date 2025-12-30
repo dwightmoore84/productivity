@@ -1,0 +1,270 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Play, Pause, RotateCcw, Plus, Trash2, CheckCircle, Circle, Clock, List, Bell } from 'lucide-react';
+
+export default function App() {
+  // --- State: Timer ---
+  const [timeLeft, setTimeLeft] = useState(25 * 60); // 25 minutes in seconds
+  const [isActive, setIsActive] = useState(false);
+  const [mode, setMode] = useState('focus'); // 'focus' | 'shortBreak' | 'longBreak'
+
+  // --- State: Tasks ---
+  const [tasks, setTasks] = useState([
+    { id: 1, text: 'Review project requirements', completed: true },
+    { id: 2, text: 'Draft initial code structure', completed: false },
+    { id: 3, text: 'Debug API connection', completed: false },
+  ]);
+  const [newTaskText, setNewTaskText] = useState('');
+  const [activeTab, setActiveTab] = useState('timer'); // 'timer' | 'tasks'
+
+  // --- Timer Logic ---
+  useEffect(() => {
+    let interval = null;
+    if (isActive && timeLeft > 0) {
+      interval = setInterval(() => {
+        setTimeLeft((time) => time - 1);
+      }, 1000);
+    } else if (timeLeft === 0) {
+      setIsActive(false);
+      // In a real app, we'd play a sound here.
+    }
+    return () => clearInterval(interval);
+  }, [isActive, timeLeft]);
+
+  const toggleTimer = () => setIsActive(!isActive);
+
+  const resetTimer = () => {
+    setIsActive(false);
+    if (mode === 'focus') setTimeLeft(25 * 60);
+    else if (mode === 'shortBreak') setTimeLeft(5 * 60);
+    else if (mode === 'longBreak') setTimeLeft(15 * 60);
+  };
+
+  const changeMode = (newMode) => {
+    setMode(newMode);
+    setIsActive(false);
+    if (newMode === 'focus') setTimeLeft(25 * 60);
+    else if (newMode === 'shortBreak') setTimeLeft(5 * 60);
+    else if (newMode === 'longBreak') setTimeLeft(15 * 60);
+  };
+
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  // --- Task Logic ---
+  const addTask = (e) => {
+    e.preventDefault();
+    if (!newTaskText.trim()) return;
+    const newTask = {
+      id: Date.now(),
+      text: newTaskText,
+      completed: false,
+    };
+    setTasks([...tasks, newTask]);
+    setNewTaskText('');
+  };
+
+  const toggleTask = (id) => {
+    setTasks(tasks.map(task => 
+      task.id === id ? { ...task, completed: !task.completed } : task
+    ));
+  };
+
+  const deleteTask = (id) => {
+    setTasks(tasks.filter(task => task.id !== id));
+  };
+
+  const progress = timeLeft / (mode === 'focus' ? 1500 : mode === 'shortBreak' ? 300 : 900);
+  const progressPercent = 100 - (progress * 100);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-slate-900 text-white font-sans selection:bg-pink-500 selection:text-white">
+      <div className="max-w-md mx-auto min-h-screen flex flex-col shadow-2xl bg-black/20 backdrop-blur-sm border-x border-white/5">
+        
+        {/* Header */}
+        <header className="p-6 flex items-center justify-between border-b border-white/10">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-pink-500 to-violet-500 flex items-center justify-center">
+              <Clock className="w-4 h-4 text-white" />
+            </div>
+            <h1 className="text-xl font-bold tracking-tight">Focus Flow</h1>
+          </div>
+          <button className="p-2 hover:bg-white/10 rounded-full transition-colors">
+            <Bell className="w-5 h-5 text-gray-400" />
+          </button>
+        </header>
+
+        {/* Main Content Area */}
+        <main className="flex-1 overflow-y-auto p-6 scrollbar-hide">
+          
+          {/* Tabs (Mobile Style) */}
+          <div className="flex p-1 bg-white/10 rounded-xl mb-8">
+            <button 
+              onClick={() => setActiveTab('timer')}
+              className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all ${activeTab === 'timer' ? 'bg-white text-indigo-900 shadow-sm' : 'text-gray-400 hover:text-white'}`}
+            >
+              Timer
+            </button>
+            <button 
+              onClick={() => setActiveTab('tasks')}
+              className={`flex-1 py-2 text-sm font-medium rounded-lg transition-all ${activeTab === 'tasks' ? 'bg-white text-indigo-900 shadow-sm' : 'text-gray-400 hover:text-white'}`}
+            >
+              Tasks ({tasks.filter(t => !t.completed).length})
+            </button>
+          </div>
+
+          {/* TIMER VIEW */}
+          {activeTab === 'timer' && (
+            <div className="flex flex-col items-center animate-in fade-in zoom-in duration-300">
+              
+              {/* Mode Selectors */}
+              <div className="flex gap-2 mb-8">
+                {[
+                  { id: 'focus', label: 'Focus' },
+                  { id: 'shortBreak', label: 'Short Break' },
+                  { id: 'longBreak', label: 'Long Break' }
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    onClick={() => changeMode(m.id)}
+                    className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all border ${
+                      mode === m.id 
+                        ? 'bg-pink-500 border-pink-500 text-white shadow-lg shadow-pink-500/30' 
+                        : 'bg-transparent border-white/20 text-gray-400 hover:border-white/50'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Timer Circle */}
+              <div className="relative mb-10 group">
+                {/* Outer Glow */}
+                <div className={`absolute -inset-4 bg-gradient-to-r from-pink-500 to-violet-600 rounded-full blur-xl opacity-20 transition-opacity duration-1000 ${isActive ? 'opacity-40 animate-pulse' : ''}`}></div>
+                
+                <div className="relative w-64 h-64 rounded-full border-8 border-white/10 flex items-center justify-center bg-indigo-950/50 backdrop-blur-md">
+                  {/* Progress Ring (SVG) */}
+                  <svg className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none">
+                    <circle
+                      cx="128"
+                      cy="128"
+                      r="120"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="8"
+                      className="text-pink-500 transition-all duration-1000 ease-linear"
+                      strokeDasharray="753" // 2 * PI * 120
+                      strokeDashoffset={753 - (753 * progressPercent) / 100}
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  
+                  <div className="text-center z-10">
+                    <div className="text-6xl font-black tracking-tighter tabular-nums mb-2">
+                      {formatTime(timeLeft)}
+                    </div>
+                    <div className="text-indigo-300 text-sm font-medium uppercase tracking-widest">
+                      {isActive ? 'Running' : 'Paused'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Controls */}
+              <div className="flex items-center gap-6">
+                <button 
+                  onClick={toggleTimer}
+                  className="w-16 h-16 rounded-full bg-white text-indigo-900 flex items-center justify-center hover:scale-110 active:scale-95 transition-all shadow-xl shadow-white/10"
+                >
+                  {isActive ? <Pause className="w-8 h-8 fill-current" /> : <Play className="w-8 h-8 fill-current ml-1" />}
+                </button>
+                <button 
+                  onClick={resetTimer}
+                  className="w-12 h-12 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20 transition-all"
+                >
+                  <RotateCcw className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* TASKS VIEW */}
+          {activeTab === 'tasks' && (
+            <div className="animate-in slide-in-from-right duration-300">
+              <div className="mb-6">
+                <h2 className="text-2xl font-bold mb-1">My Tasks</h2>
+                <p className="text-indigo-300 text-sm">Stay organized and focused.</p>
+              </div>
+
+              {/* Add Task Input */}
+              <form onSubmit={addTask} className="relative mb-6">
+                <input
+                  type="text"
+                  value={newTaskText}
+                  onChange={(e) => setNewTaskText(e.target.value)}
+                  placeholder="What needs to be done?"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl py-4 pl-4 pr-12 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:bg-white/10 transition-all"
+                />
+                <button 
+                  type="submit"
+                  disabled={!newTaskText.trim()}
+                  className="absolute right-2 top-2 bottom-2 aspect-square bg-pink-500 rounded-lg flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed hover:bg-pink-400 text-white transition-colors"
+                >
+                  <Plus className="w-5 h-5" />
+                </button>
+              </form>
+
+              {/* Task List */}
+              <div className="space-y-3">
+                {tasks.length === 0 ? (
+                  <div className="text-center py-12 border-2 border-dashed border-white/10 rounded-2xl">
+                    <List className="w-12 h-12 text-white/20 mx-auto mb-3" />
+                    <p className="text-gray-400">No tasks yet. Add one above!</p>
+                  </div>
+                ) : (
+                  tasks.map(task => (
+                    <div 
+                      key={task.id}
+                      className={`group flex items-center gap-3 p-4 rounded-xl border transition-all ${
+                        task.completed 
+                          ? 'bg-indigo-950/30 border-transparent opacity-60' 
+                          : 'bg-white/5 border-white/10 hover:border-white/20'
+                      }`}
+                    >
+                      <button 
+                        onClick={() => toggleTask(task.id)}
+                        className={`shrink-0 transition-colors ${task.completed ? 'text-green-400' : 'text-gray-500 hover:text-pink-500'}`}
+                      >
+                        {task.completed ? <CheckCircle className="w-6 h-6" /> : <Circle className="w-6 h-6" />}
+                      </button>
+                      
+                      <span className={`flex-1 text-sm ${task.completed ? 'line-through text-gray-500' : 'text-white'}`}>
+                        {task.text}
+                      </span>
+
+                      <button 
+                        onClick={() => deleteTask(task.id)}
+                        className="opacity-0 group-hover:opacity-100 p-2 text-gray-500 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-all"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+        </main>
+
+        {/* Footer info */}
+        <footer className="p-4 text-center text-xs text-indigo-300/50 border-t border-white/5">
+          <p>© 2024 Focus Flow • Stay Productive</p>
+        </footer>
+      </div>
+    </div>
+  );
+}
